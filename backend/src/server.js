@@ -1,8 +1,10 @@
 import 'dotenv/config';
-import app from './app.js';
+import { loadConfig } from './config/env.js';
+import { createApp } from './app.js';
 
-const PORT = Number(process.env.PORT) || 5000;
+const config = loadConfig();
+const app = createApp({ config });
 
-app.listen(PORT, () => {
-  console.log(`Backend server listening on port ${PORT}`);
+app.listen(config.port, () => {
+  console.log(`Backend server listening on port ${config.port} (mode: ${config.publishMode})`);
 });
