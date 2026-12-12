@@ -103,11 +103,38 @@ CREATE TABLE IF NOT EXISTS uploaded_media (
   updated_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS scheduled_posts (
+  id TEXT PRIMARY KEY,
+  workspace_id TEXT NOT NULL DEFAULT 'default',
+  account_id TEXT NOT NULL,
+  platform TEXT NOT NULL CHECK (platform IN ('instagram', 'facebook_page')),
+  account_label TEXT NOT NULL,
+  post_type TEXT NOT NULL CHECK (post_type IN ('image_url', 'image_upload', 'text')),
+  caption TEXT NOT NULL DEFAULT '',
+  media_id TEXT,
+  image_url TEXT,
+  media_reference TEXT,
+  scheduled_at TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('pending', 'processing', 'published', 'failed', 'cancelled')),
+  published_at TEXT,
+  history_id TEXT,
+  published_media_id TEXT,
+  error_message TEXT,
+  retry_count INTEGER NOT NULL DEFAULT 0 CHECK (retry_count >= 0),
+  max_retries INTEGER NOT NULL DEFAULT 2 CHECK (max_retries >= 0),
+  next_retry_at TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  FOREIGN KEY (account_id) REFERENCES connected_accounts(id)
+);
+
 CREATE INDEX IF NOT EXISTS idx_accounts_workspace ON connected_accounts(workspace_id, platform, status);
 CREATE INDEX IF NOT EXISTS idx_history_workspace_created ON publishing_history(workspace_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_logs_created ON operation_logs(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_logs_history ON operation_logs(history_id);
 CREATE INDEX IF NOT EXISTS idx_uploaded_media_workspace_status ON uploaded_media(workspace_id, status, created_at);
+CREATE INDEX IF NOT EXISTS idx_scheduled_posts_workspace_due ON scheduled_posts(workspace_id, status, scheduled_at);
+CREATE INDEX IF NOT EXISTS idx_scheduled_posts_date ON scheduled_posts(workspace_id, scheduled_at);
 `;
 
 function ensurePublishingHistoryColumns(db) {

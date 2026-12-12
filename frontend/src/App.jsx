@@ -7,6 +7,7 @@ import LoginPage from './pages/LoginPage.jsx';
 import OverviewPage from './pages/OverviewPage.jsx';
 import ConnectedAccountsPage from './pages/ConnectedAccountsPage.jsx';
 import CreatePostPage from './pages/CreatePostPage.jsx';
+import CalendarPage from './pages/CalendarPage.jsx';
 import PublishingHistoryPage from './pages/PublishingHistoryPage.jsx';
 
 export default function App() {
@@ -88,6 +89,7 @@ export default function App() {
           }
         />
         <Route path="/create" element={<CreatePostPage />} />
+        <Route path="/calendar" element={<CalendarPage />} />
         <Route path="/history" element={<PublishingHistoryPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

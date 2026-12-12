@@ -7,6 +7,7 @@ import { createSessionRepo } from './db/sessionRepo.js';
 import { createAccountRepo } from './db/accountRepo.js';
 import { createHistoryRepo } from './db/historyRepo.js';
 import { createMediaRepo } from './db/mediaRepo.js';
+import { createScheduledPostRepo } from './db/scheduledPostRepo.js';
 import { createSecretRegistry } from './utils/redactor.js';
 import { createCryptoService } from './services/cryptoService.js';
 import { createApiLogService } from './services/apiLogService.js';
@@ -20,6 +21,8 @@ import { createOAuthService } from './services/oauthService.js';
 import { createAccountService } from './services/accountService.js';
 import { createPublishService } from './services/publishService.js';
 import { createHistoryService } from './services/historyService.js';
+import { createScheduledPostService } from './services/scheduledPostService.js';
+import { createSchedulerWorker } from './services/schedulerWorker.js';
 import { createRequireAdminAuth } from './middleware/requireAdminAuth.js';
 import { createCsrfGuard } from './middleware/csrfGuard.js';
 import { createMediaUploadMiddleware } from './middleware/uploadMiddleware.js';
@@ -30,6 +33,7 @@ import { createOverviewController } from './controllers/overviewController.js';
 import { createAccountController } from './controllers/accountController.js';
 import { createPostController } from './controllers/postController.js';
 import { createMediaController } from './controllers/mediaController.js';
+import { createScheduledPostController } from './controllers/scheduledPostController.js';
 import { createHistoryController } from './controllers/historyController.js';
 import { createLogController } from './controllers/logController.js';
 import { createHealthRouter } from './routes/healthRoutes.js';
@@ -39,6 +43,7 @@ import { createOverviewRouter } from './routes/overviewRoutes.js';
 import { createAccountRouter } from './routes/accountRoutes.js';
 import { createPostRouter } from './routes/postRoutes.js';
 import { createMediaRouter } from './routes/mediaRoutes.js';
+import { createScheduledPostRouter } from './routes/scheduledPostRoutes.js';
 import { createHistoryRouter } from './routes/historyRoutes.js';
 import { createLogRouter } from './routes/logRoutes.js';
 
@@ -51,6 +56,8 @@ export function createApp({
   db: injectedDb,
   fetchImpl = fetch,
   storageProviders = {},
+  autoStartScheduler = true,
+  schedulerRetryBackoffMs = 30000,
 } = {}) {
   const app = express();
   const db = injectedDb || openDatabase(config.databasePath);
@@ -72,6 +79,7 @@ export function createApp({
   const accountRepo = createAccountRepo(db);
   const historyRepo = createHistoryRepo(db);
   const mediaRepo = createMediaRepo(db);
+  const scheduledPostRepo = createScheduledPostRepo(db);
 
   const cryptoService = createCryptoService({ encryptionKey: config.tokenEncryptionKey });
   const logService = createApiLogService({ getSecrets, historyRepo });
@@ -123,6 +131,24 @@ export function createApp({
     mediaService,
   });
   const historyService = createHistoryService({ historyRepo });
+  const schedulerWorker = createSchedulerWorker({
+    config,
+    scheduledPostRepo,
+    publishService,
+    logService,
+    isDbOpen: () => db.open,
+    retryBackoffMs: schedulerRetryBackoffMs,
+  });
+  const scheduledPostService = createScheduledPostService({
+    config,
+    accountRepo,
+    historyRepo,
+    scheduledPostRepo,
+    providerRegistry,
+    mediaService,
+    logService,
+    onTriggerRun: () => schedulerWorker.runOnce(),
+  });
 
   // Optional V1 env-account preservation: seed IG_USER_ID + META_ACCESS_TOKEN if configured
   if (config.publishMode === 'live' && hasLiveCredentials(config) && config.tokenEncryptionKey) {
@@ -163,10 +189,12 @@ export function createApp({
     accountService,
     historyService,
     providerRegistry,
+    scheduledPostRepo,
   });
   const accountController = createAccountController({ accountService, providerRegistry });
   const postController = createPostController({ publishService });
   const mediaController = createMediaController({ mediaService });
+  const scheduledPostController = createScheduledPostController({ scheduledPostService });
   const historyController = createHistoryController({ historyService });
   const logController = createLogController({ logService });
 
@@ -187,17 +215,28 @@ export function createApp({
   app.use('/api/accounts', createAccountRouter({ accountController, requireAdminAuth, csrfGuard }));
   app.use('/api/media', createMediaRouter({ mediaController, mediaUploadMiddleware, requireAdminAuth, csrfGuard }));
   app.use('/api/posts', createPostRouter({ postController, requireAdminAuth, csrfGuard }));
+  app.use(
+    '/api/scheduled-posts',
+    createScheduledPostRouter({ scheduledPostController, requireAdminAuth, csrfGuard })
+  );
   app.use('/api/history', createHistoryRouter({ historyController, requireAdminAuth }));
   app.use('/api/logs', createLogRouter({ logController, requireAdminAuth, csrfGuard }));
 
   // Best-effort startup cleanup for abandoned temporary uploads past TTL
   mediaService.cleanupStaleTemporaryMedia().catch(() => {});
+  if (autoStartScheduler) {
+    schedulerWorker.start();
+  }
 
   app.locals.config = config;
   app.locals.db = db;
   app.locals.providerRegistry = providerRegistry;
   app.locals.logService = logService;
   app.locals.mediaService = mediaService;
+  app.locals.scheduledPostRepo = scheduledPostRepo;
+  app.locals.scheduledPostService = scheduledPostService;
+  app.locals.schedulerWorker = schedulerWorker;
+  app.locals.stopScheduler = () => schedulerWorker.stop();
 
   app.use(createErrorMiddleware({ getSecrets }));
 

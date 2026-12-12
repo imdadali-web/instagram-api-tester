@@ -5,6 +5,14 @@ import { createApp } from './app.js';
 const config = loadConfig();
 const app = createApp({ config });
 
-app.listen(config.port, () => {
+const server = app.listen(config.port, () => {
   console.log(`Backend server listening on port ${config.port} (mode: ${config.publishMode})`);
 });
+
+function shutdown() {
+  app.locals.stopScheduler?.();
+  server.close(() => process.exit(0));
+}
+
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);

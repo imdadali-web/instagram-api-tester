@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { login } from '../services/apiClient.js';
+import { BrandMark } from '../components/ui/Icons.jsx';
+import { Badge, Button, Card, FieldLabel, Input } from '../components/ui/Primitives.jsx';
 
 export default function LoginPage({ onLoginSuccess, serverMode }) {
   const [username, setUsername] = useState('admin');
@@ -23,74 +25,71 @@ export default function LoginPage({ onLoginSuccess, serverMode }) {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <div className="mb-6 flex items-center justify-between gap-2">
-          <div>
-            <h1 className="text-xl font-semibold tracking-tight text-slate-900">Social Studio</h1>
-            <p className="mt-1 text-sm text-slate-500">Sign in to manage connected accounts</p>
-          </div>
-          {serverMode && (
-            <span
-              className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-                serverMode === 'mock'
-                  ? 'bg-amber-100 text-amber-900'
-                  : 'bg-emerald-100 text-emerald-900'
-              }`}
-            >
-              {serverMode === 'mock' ? 'MOCK' : 'LIVE'}
-            </span>
-          )}
+    <div className="flex min-h-screen flex-col items-center justify-center bg-[#F8FAFC] p-4">
+      <div className="w-full max-w-md space-y-6">
+        <div className="flex flex-col items-center text-center">
+          <BrandMark className="h-11 w-11" />
+          <h1 className="mt-4 text-2xl font-semibold tracking-[-0.02em] text-[#111827]">
+            Welcome to Social Studio
+          </h1>
+          <p className="mt-1 text-sm text-[#64748B]">
+            Sign in to manage connected channels and scheduled posts
+          </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label htmlFor="username" className="block text-sm font-medium text-slate-700">
-              Admin Username
-            </label>
-            <input
-              id="username"
-              type="text"
-              required
-              autoComplete="username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
-            />
+        <Card padding="p-7">
+          <div className="mb-5 flex items-center justify-between gap-2 border-b border-[#E2E8F0] pb-4">
+            <span className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
+              Workspace Sign In
+            </span>
+            {serverMode && (
+              <Badge variant={serverMode === 'mock' ? 'warning' : 'success'} dot>
+                {serverMode === 'mock' ? 'Mock Mode' : 'Live Mode'}
+              </Badge>
+            )}
           </div>
 
-          <div>
-            <label htmlFor="password" className="block text-sm font-medium text-slate-700">
-              Password
-            </label>
-            <input
-              id="password"
-              type="password"
-              required
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
-            />
-          </div>
-
-          {error && (
-            <div
-              role="alert"
-              className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-800"
-            >
-              {error}
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <FieldLabel htmlFor="username">Admin Username</FieldLabel>
+              <Input
+                id="username"
+                type="text"
+                required
+                autoComplete="username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                className="mt-1.5"
+              />
             </div>
-          )}
 
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="w-full rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-slate-800 disabled:bg-slate-400"
-          >
-            {isSubmitting ? 'Signing in...' : 'Sign In'}
-          </button>
-        </form>
+            <div>
+              <FieldLabel htmlFor="password">Password</FieldLabel>
+              <Input
+                id="password"
+                type="password"
+                required
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="mt-1.5"
+              />
+            </div>
+
+            {error && (
+              <div
+                role="alert"
+                className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-sm text-[#991B1B]"
+              >
+                {error}
+              </div>
+            )}
+
+            <Button type="submit" variant="primary" size="lg" disabled={isSubmitting} className="w-full">
+              {isSubmitting ? 'Signing in...' : 'Sign In'}
+            </Button>
+          </form>
+        </Card>
       </div>
     </div>
   );

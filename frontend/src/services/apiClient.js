@@ -216,3 +216,51 @@ export function getLogs() {
 export function clearLogs() {
   return request('/api/logs', { method: 'DELETE' });
 }
+
+export function createScheduledPost({ accountId, mediaId, imageUrl, caption, scheduledAt }) {
+  return request('/api/scheduled-posts', {
+    method: 'POST',
+    body: JSON.stringify({
+      accountId,
+      ...(mediaId ? { mediaId } : {}),
+      ...(imageUrl ? { imageUrl } : {}),
+      caption,
+      scheduledAt,
+    }),
+  });
+}
+
+export function getScheduledPosts({ start, end, accountId, platform, status } = {}) {
+  const params = new URLSearchParams();
+  if (start) params.set('start', start);
+  if (end) params.set('end', end);
+  if (accountId) params.set('accountId', accountId);
+  if (platform) params.set('platform', platform);
+  if (status) params.set('status', status);
+  const qs = params.toString();
+  return request(`/api/scheduled-posts${qs ? `?${qs}` : ''}`, { method: 'GET' });
+}
+
+export function getScheduledPostDetail(id) {
+  return request(`/api/scheduled-posts/${encodeURIComponent(id)}`, { method: 'GET' });
+}
+
+export function updateScheduledPost(id, patch) {
+  return request(`/api/scheduled-posts/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(patch),
+  });
+}
+
+export function cancelScheduledPost(id) {
+  return request(`/api/scheduled-posts/${encodeURIComponent(id)}/cancel`, {
+    method: 'POST',
+  });
+}
+
+export function retryScheduledPost(id, { scheduledAt } = {}) {
+  return request(`/api/scheduled-posts/${encodeURIComponent(id)}/retry`, {
+    method: 'POST',
+    body: JSON.stringify(scheduledAt ? { scheduledAt } : {}),
+  });
+}

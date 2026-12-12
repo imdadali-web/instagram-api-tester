@@ -1,11 +1,20 @@
 /**
  * Creates controller handler for the SaaS Overview dashboard summary.
  */
-export function createOverviewController({ config, accountService, historyService, providerRegistry }) {
+export function createOverviewController({
+  config,
+  accountService,
+  historyService,
+  providerRegistry,
+  scheduledPostRepo = null,
+}) {
   function getOverview(req, res) {
     const workspaceId = req.adminSession.workspaceId;
     const accounts = accountService.listAccounts({ workspaceId });
     const recentHistory = historyService.listHistory({ workspaceId, limit: 8, offset: 0 });
+    const scheduledStats = scheduledPostRepo
+      ? scheduledPostRepo.getStatusSummary(workspaceId)
+      : { pending: 0, processing: 0, published: 0, failed: 0, cancelled: 0 };
 
     const byPlatform = {};
     let active = 0;
@@ -31,6 +40,7 @@ export function createOverviewController({ config, accountService, historyServic
           attentionNeeded,
           byPlatform,
         },
+        scheduledStats,
         recentHistory,
         providers: providerRegistry.listMetadata(),
       },
