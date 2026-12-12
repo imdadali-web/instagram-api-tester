@@ -226,6 +226,35 @@ export function loadConfig(env = process.env) {
     );
   }
 
+  const rawSchedulerPollIntervalMs =
+    env.SCHEDULER_POLL_INTERVAL_MS !== undefined && String(env.SCHEDULER_POLL_INTERVAL_MS).trim() !== ''
+      ? Number(env.SCHEDULER_POLL_INTERVAL_MS)
+      : 15000;
+  if (
+    !Number.isFinite(rawSchedulerPollIntervalMs) ||
+    rawSchedulerPollIntervalMs < 0 ||
+    rawSchedulerPollIntervalMs > 300000
+  ) {
+    throw new Error(
+      `Invalid SCHEDULER_POLL_INTERVAL_MS "${env.SCHEDULER_POLL_INTERVAL_MS}". Expected number between 0 and 300000 ms.`
+    );
+  }
+
+  const rawSchedulerLockTimeoutMs =
+    env.SCHEDULER_PROCESSING_LOCK_TIMEOUT_MS !== undefined &&
+    String(env.SCHEDULER_PROCESSING_LOCK_TIMEOUT_MS).trim() !== ''
+      ? Number(env.SCHEDULER_PROCESSING_LOCK_TIMEOUT_MS)
+      : 300000;
+  if (
+    !Number.isFinite(rawSchedulerLockTimeoutMs) ||
+    rawSchedulerLockTimeoutMs < 1000 ||
+    rawSchedulerLockTimeoutMs > 3600000
+  ) {
+    throw new Error(
+      `Invalid SCHEDULER_PROCESSING_LOCK_TIMEOUT_MS "${env.SCHEDULER_PROCESSING_LOCK_TIMEOUT_MS}". Expected number between 1000 and 3600000 ms.`
+    );
+  }
+
   let adminPasswordHash = cleanValue(env.ADMIN_PASSWORD_HASH);
   const rawAdminPassword = cleanValue(env.ADMIN_PASSWORD);
   if (!adminPasswordHash && rawAdminPassword && nodeEnv !== 'production') {
@@ -272,6 +301,8 @@ export function loadConfig(env = process.env) {
     igContainerPollIntervalMs: Math.floor(rawIgPollInterval),
     igContainerPollTimeoutMs: Math.floor(rawIgPollTimeout),
     publishDedupeWindowMs: Math.floor(rawDedupeWindowMs),
+    schedulerPollIntervalMs: Math.floor(rawSchedulerPollIntervalMs),
+    schedulerProcessingLockTimeoutMs: Math.floor(rawSchedulerLockTimeoutMs),
     mediaStorageProvider,
     mediaMaxSizeMb: rawMaxSizeMb,
     mediaMaxSizeBytes: Math.floor(rawMaxSizeMb * 1024 * 1024),

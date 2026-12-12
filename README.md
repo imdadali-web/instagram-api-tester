@@ -8,12 +8,13 @@ A multi-platform social media management dashboard upgraded incrementally from t
 - **Direct Media File Upload & Provider Storage**: Drag-and-drop and file-picker JPEG/JPG/PNG uploads with binary magic-byte validation, authenticated private previews, temporary-upload cleanup, optional secondary external Image URL toggle, local storage for dev/Mock Mode, and S3/Cloudinary HTTPS providers for production Live Instagram publishing.
 - **Single-Admin Workspace Auth**: Protected by `HttpOnly` signed session cookies, `scrypt` password verification, and CSRF protections.
 - **Meta OAuth & Encrypted Storage**: Anti-CSRF `OAuthState` validation, AES-256-GCM encrypted tokens in SQLite (`better-sqlite3`), soft-disconnect credential deletion, and proactive expiry checks.
-- **SaaS Dashboard UI**: Responsive sidebar navigation across **Overview**, **Connected Accounts**, **Create Post**, and **Publishing History** (read-only details + sanitized operation logs).
+- **Real Post Scheduling & Publishing Calendar**: Persistent SQLite-backed future scheduling in UTC, server-side background scheduler with atomic claiming, crash recovery, bounded retries, Monthly/Weekly/Daily calendar views in local timezone, platform/account/status filters, rescheduling, and cancellation.
+- **SaaS Dashboard UI**: Responsive sidebar navigation across **Overview**, **Connected Accounts**, **Create Post**, **Publishing Calendar**, and **Publishing History** (read-only details + sanitized operation logs).
 - **Preserved Mock Mode & V1 Tests**: Full multi-account and multi-platform simulation when `PUBLISH_MODE=mock`.
 
 ## Out of Scope
 
-- Automated scheduling, analytics/engagement reporting, AI caption generation, paid ads, personal Instagram publishing, and editing/deleting published posts.
+- Analytics/engagement reporting, AI caption generation, paid ads, personal Instagram publishing, and editing/deleting already-published posts.
 
 ## Local Setup & Running
 
@@ -44,4 +45,7 @@ A multi-platform social media management dashboard upgraded incrementally from t
 
 - Architecture, OAuth, DB Schema & App Review Guide: [`docs/multi-platform-architecture.md`](docs/multi-platform-architecture.md)
 - V1 SRS (Preserved): [`docs/instagram-api-tester/SRS.md`](docs/instagram-api-tester/SRS.md)
-- Feature Spec, Plan & Quickstart: [`specs/002-multi-platform-social-management/spec.md`](specs/002-multi-platform-social-management/spec.md), [`specs/002-multi-platform-social-management/quickstart.md`](specs/002-multi-platform-social-management/quickstart.md)
+- Feature Specs & Plans:
+  - Multi-Platform Social Management: [`specs/002-multi-platform-social-management/spec.md`](specs/002-multi-platform-social-management/spec.md), [`specs/002-multi-platform-social-management/quickstart.md`](specs/002-multi-platform-social-management/quickstart.md)
+  - Direct Media Upload: [`specs/003-direct-media-upload/spec.md`](specs/003-direct-media-upload/spec.md)
+  - Real Post Scheduling & Publishing Calendar: [`specs/004-post-scheduling-calendar/spec.md`](specs/004-post-scheduling-calendar/spec.md)

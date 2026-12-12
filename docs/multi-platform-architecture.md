@@ -8,7 +8,7 @@
 ## 1. Architecture Overview
 
 The application uses a decoupled **Backend-for-Frontend (BFF)** architecture:
-- **Frontend (`frontend/`)**: React 19 + Vite + Tailwind CSS v4 + React Router v7 SaaS dashboard with sidebar navigation (`Overview`, `Connected Accounts`, `Create Post`, `Publishing History`) and single-admin login. All API calls carry `credentials: 'include'` and `X-Requested-With: XMLHttpRequest`.
+- **Frontend (`frontend/`)**: React 19 + Vite + Tailwind CSS v4 + React Router v7 SaaS dashboard with sidebar navigation (`Overview`, `Connected Accounts`, `Create Post`, `Publishing Calendar`, `Publishing History`) and single-admin login. All API calls carry `credentials: 'include'` and `X-Requested-With: XMLHttpRequest`.
 - **Backend (`backend/`)**: Node.js + Express 5 server owning single-admin authentication, OAuth 2.0 flows, AES-256-GCM token encryption, input validation, provider orchestration, SQLite persistence, and credential redaction.
 
 ### Provider-Based Design (`backend/src/providers/`)
@@ -76,6 +76,8 @@ Generate local secrets with `cd backend && npm run setup:keys` and copy `backend
 | `META_OAUTH_SCOPES` | Comma-separated approved Meta OAuth permissions |
 | `IG_CONTAINER_POLL_INTERVAL_MS` / `IG_CONTAINER_POLL_TIMEOUT_MS` | Instagram container `status_code` poll interval (default `2000` ms) and bounded timeout (`60000` ms) |
 | `PUBLISH_DEDUPE_WINDOW_MS` | Short-lived duplicate publish retry prevention window (default `5000` ms) |
+| `SCHEDULER_POLL_INTERVAL_MS` | Background scheduler polling interval in milliseconds (`0`–`300000`, default `15000`) |
+| `SCHEDULER_PROCESSING_LOCK_TIMEOUT_MS` | Max processing lock duration (`1000`–`3600000`, default `300000` ms) before stale lock recovery |
 | `MEDIA_STORAGE_PROVIDER` | Media storage backend: `local` (default), `s3`, or `cloudinary` |
 | `MEDIA_MAX_SIZE_MB` / `MEDIA_TEMP_TTL_HOURS` | Upload max size limit (default `8` MB) and stale temporary upload cleanup TTL (`24` h) |
 | `MEDIA_LOCAL_DIR` / `MEDIA_PUBLIC_BASE_URL` | Private local upload folder (`./uploads/media`) and optional public HTTPS origin |
@@ -91,6 +93,7 @@ Generate local secrets with `cd backend && npm run setup:keys` and copy `backend
 - `encrypted_credentials`: 1:1 server-only AES-256-GCM credential rows (`account_id`, `token_kind`, `ciphertext`, `iv`, `auth_tag`, `key_version`, `token_expires_at`). Deleted on soft-disconnect while retaining `connected_accounts` so history foreign keys stay valid.
 - `publishing_history`: Read-only audit trail (`id`, `account_id`, `platform`, `account_label`, `post_type`, `caption`, `media_reference`, `media_id`, `mode`, `is_mock`, `status`, `creation_id`, `published_media_id`, `failed_stage`, `error_message`, `created_at`).
 - `uploaded_media`: Uploaded media lifecycle metadata (`id`, `workspace_id`, `storage_provider`, `storage_key`, `stored_filename`, `original_filename`, `mime_type`, `byte_size`, `preview_url`, `public_url`, `is_public_https`, `status`, `created_at`, `updated_at`).
+- `scheduled_posts`: Persistent future publish queue (`id`, `workspace_id`, `account_id`, `platform`, `account_label`, `post_type`, `caption`, `media_id`, `image_url`, `media_reference`, `scheduled_at`, `status`, `published_at`, `history_id`, `published_media_id`, `error_message`, `retry_count`, `max_retries`, `next_retry_at`, `created_at`, `updated_at`).
 - `operation_logs`: Redacted diagnostic stage logs (`id`, `history_id`, `platform`, `mode`, `operation`, `method`, `endpoint`, `http_status`, `outcome`, `message`, `created_at`).
 
 ---
@@ -124,7 +127,15 @@ Generate local secrets with `cd backend && npm run setup:keys` and copy `backend
 
 ---
 
-## 7. Testing
+## 7. Real Post Scheduling & Publishing Calendar
 
-- **Backend suite**: `cd backend && npm test` (runs `cryptoAndAuth.test.js`, `providers.test.js`, `history.test.js`, `publish.test.js`, `validators.test.js`, `resetPassword.test.js`, and `mediaUpload.test.js` using `node --test`).
-- **Frontend validation & build**: `cd frontend && node --test tests/*.test.js && npm run build`.
+- **APIs (`/api/scheduled-posts`)**: Admin-authenticated + CSRF-protected endpoints for creating (`POST /`), range/platform/account/status querying (`GET /`), inspecting details with history/logs (`GET /:id`), editing/rescheduling pending posts (`PATCH /:id`), cancelling pending posts (`POST /:id/cancel`), and manually retrying failed posts (`POST /:id/retry`).
+- **Background Scheduler (`schedulerWorker.js`)**: Polls SQLite in the backend, claims due jobs atomically inside SQLite transactions, invokes the existing `publishService.publishToAccount` (preserving Instagram container polling, Facebook publishing, and token redaction), bounds transient retries with backoff, marks interrupted `processing` rows failed on restart, and recovers hung processing locks older than `SCHEDULER_PROCESSING_LOCK_TIMEOUT_MS`.
+- **Publishing Calendar (`CalendarPage.jsx`)**: Displays scheduled posts in the browser's local timezone while storing timestamps canonically in UTC (`...Z`), with **Month**, **Week**, and **Day** views, navigation controls, filters, detail inspection, inline cancel confirmation, rescheduling, and retry actions.
+
+---
+
+## 8. Testing
+
+- **Backend suite**: `cd backend && npm test` (runs `cryptoAndAuth.test.js`, `providers.test.js`, `history.test.js`, `publish.test.js`, `validators.test.js`, `resetPassword.test.js`, `mediaUpload.test.js`, and `scheduledPosts.test.js` using `node --test`).
+- **Frontend validation & build**: `cd frontend && node --test tests/*.test.js && npm run build` (runs `validators.test.js`, `mediaUploadUi.test.js`, and `calendarUtils.test.js`, plus Vite production build).

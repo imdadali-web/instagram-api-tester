@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { resolveUploadPreviewSrc } from '../utils/mediaUploadState.js';
+import { PlatformBadge } from './PlatformBadge.jsx';
+import { Badge } from './ui/Primitives.jsx';
 
 export default function ImagePreviewPanel({
   mediaMode = 'upload',
@@ -9,6 +11,7 @@ export default function ImagePreviewPanel({
   imageFile = null,
   caption = '',
   accountLabel = null,
+  platform = null,
 }) {
   const trimmedUrl = typeof imageUrl === 'string' ? imageUrl.trim() : '';
   const [urlStatus, setUrlStatus] = useState('idle');
@@ -41,48 +44,61 @@ export default function ImagePreviewPanel({
   });
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-600">
-          Post Preview {accountLabel ? `· ${accountLabel}` : ''}
-        </h3>
+    <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
+          Live Post Preview
+        </span>
+
         {mediaMode === 'url' && urlStatus === 'loading' && (
-          <span className="text-xs text-slate-500">Loading preview...</span>
+          <Badge variant="neutral">Loading preview...</Badge>
         )}
         {mediaMode === 'url' && urlStatus === 'loaded' && (
-          <span className="text-xs font-medium text-emerald-700">Preview ready</span>
+          <Badge variant="success">Preview ready</Badge>
         )}
         {mediaMode === 'upload' && activeImageSrc && (
-          <span className="text-xs font-medium text-emerald-700">
+          <Badge variant="success">
             {uploadedMedia ? 'Uploaded image ready' : 'Local file ready'}
-          </span>
+          </Badge>
         )}
       </div>
 
-      {mediaMode === 'text' ? (
-        <div className="rounded-lg border border-slate-200 bg-white px-4 py-4 text-sm text-slate-800 whitespace-pre-wrap break-words">
-          {caption.trim() || (
-            <span className="text-slate-400">Enter post text content to preview your Facebook Page update.</span>
-          )}
+      <div className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+        <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] px-4 py-2.5">
+          <div className="flex items-center gap-2 min-w-0">
+            {platform && <PlatformBadge platform={platform} />}
+            <span className="truncate text-xs font-semibold text-[#111827]">
+              {accountLabel || 'Selected Account'}
+            </span>
+          </div>
+          <span className="text-[11px] text-[#64748B]">Draft</span>
         </div>
-      ) : !activeImageSrc ? (
-        <div className="flex h-44 items-center justify-center rounded-lg border border-dashed border-slate-300 bg-white px-4 text-center text-xs text-slate-500">
-          {mediaMode === 'upload'
-            ? 'Upload a JPEG, JPG, or PNG image file to preview before publishing.'
-            : 'Enter a valid http:// or https:// image URL to preview before publishing.'}
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {mediaMode === 'url' && urlStatus === 'error' ? (
+
+        <div className="p-4 space-y-3">
+          {mediaMode === 'text' ? (
+            <div className="min-h-[120px] rounded-lg bg-[#F8FAFC] p-3.5 text-sm text-[#111827] whitespace-pre-wrap break-words">
+              {caption.trim() || (
+                <span className="text-[#94A3B8]">
+                  Enter post text content to preview your Facebook Page update.
+                </span>
+              )}
+            </div>
+          ) : !activeImageSrc ? (
+            <div className="flex h-52 items-center justify-center rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] px-4 text-center text-xs text-[#64748B]">
+              {mediaMode === 'upload'
+                ? 'Upload a JPEG, JPG, or PNG image file to preview before publishing.'
+                : 'Enter a valid http:// or https:// image URL to preview before publishing.'}
+            </div>
+          ) : mediaMode === 'url' && urlStatus === 'error' ? (
             <div
               role="status"
-              className="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs text-amber-800"
+              className="rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-3.5 py-3 text-xs text-[#92400E]"
             >
               Warning: The image could not be loaded in browser preview (hotlink or CORS restriction).
               You can still attempt publishing if the URL is publicly accessible.
             </div>
           ) : (
-            <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+            <div className="overflow-hidden rounded-lg border border-[#E2E8F0] bg-[#F8FAFC]">
               <img
                 src={activeImageSrc}
                 alt="Post preview"
@@ -93,13 +109,13 @@ export default function ImagePreviewPanel({
             </div>
           )}
 
-          {caption.trim() && (
-            <div className="rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 whitespace-pre-wrap break-words">
+          {mediaMode !== 'text' && caption.trim() && (
+            <p className="text-xs leading-relaxed text-[#111827] whitespace-pre-wrap break-words">
               {caption.trim()}
-            </div>
+            </p>
           )}
         </div>
-      )}
+      </div>
     </div>
   );
 }

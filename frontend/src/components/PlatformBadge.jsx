@@ -1,10 +1,12 @@
-export function PlatformIcon({ platform, className = 'h-4 w-4' }) {
+import { Badge } from './ui/Primitives.jsx';
+
+export function PlatformIcon({ platform, className = 'h-3.5 w-3.5' }) {
   if (platform === 'instagram') {
     return (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={className} aria-hidden="true">
-        <rect x="3" y="3" width="18" height="18" rx="5" />
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" className={className} aria-hidden="true">
+        <rect x="3" y="3" width="18" height="18" rx="5.5" />
         <circle cx="12" cy="12" r="4" />
-        <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+        <circle cx="17.4" cy="6.6" r="1" fill="currentColor" stroke="none" />
       </svg>
     );
   }
@@ -20,8 +22,10 @@ export function PlatformBadge({ platform }) {
   const isIg = platform === 'instagram';
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${
-        isIg ? 'bg-pink-50 text-pink-700 ring-1 ring-pink-200' : 'bg-blue-50 text-blue-700 ring-1 ring-blue-200'
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+        isIg
+          ? 'border-[#DDD6FE] bg-[#F5F3FF] text-[#7C3AED]'
+          : 'border-[#C7D2FE] bg-[#EEF2FF] text-[#4338CA]'
       }`}
     >
       <PlatformIcon platform={platform} className="h-3.5 w-3.5" />
@@ -31,12 +35,14 @@ export function PlatformBadge({ platform }) {
 }
 
 export function AccountStatusBadge({ status, isMock = false }) {
-  const styles = {
-    active: 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200',
-    expired: 'bg-amber-50 text-amber-800 ring-1 ring-amber-200',
-    error: 'bg-rose-50 text-rose-700 ring-1 ring-rose-200',
-    disconnected: 'bg-slate-100 text-slate-600 ring-1 ring-slate-200',
-  };
+  const variant =
+    status === 'active'
+      ? 'success'
+      : status === 'expired'
+      ? 'warning'
+      : status === 'error'
+      ? 'error'
+      : 'neutral';
 
   const labels = {
     active: 'Active',
@@ -47,18 +53,10 @@ export function AccountStatusBadge({ status, isMock = false }) {
 
   return (
     <span className="inline-flex items-center gap-1.5">
-      <span
-        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
-          styles[status] || styles.disconnected
-        }`}
-      >
+      <Badge variant={variant} dot>
         {labels[status] || status}
-      </span>
-      {isMock && (
-        <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-900">
-          Mock
-        </span>
-      )}
+      </Badge>
+      {isMock && <Badge variant="warning">Mock</Badge>}
     </span>
   );
 }

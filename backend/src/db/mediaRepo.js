@@ -71,7 +71,12 @@ export function createMediaRepo(db) {
            is_public_https AS isPublicHttps, status, created_at AS createdAt,
            updated_at AS updatedAt
     FROM uploaded_media
-    WHERE status = 'temporary' AND created_at < ?
+    WHERE status = 'temporary'
+      AND created_at < ?
+      AND id NOT IN (
+        SELECT media_id FROM scheduled_posts
+        WHERE media_id IS NOT NULL AND status IN ('pending', 'processing')
+      )
     ORDER BY created_at ASC
   `);
 
@@ -83,7 +88,13 @@ export function createMediaRepo(db) {
            is_public_https AS isPublicHttps, status, created_at AS createdAt,
            updated_at AS updatedAt
     FROM uploaded_media
-    WHERE status = 'temporary' AND workspace_id = ? AND created_at < ?
+    WHERE status = 'temporary'
+      AND workspace_id = ?
+      AND created_at < ?
+      AND id NOT IN (
+        SELECT media_id FROM scheduled_posts
+        WHERE media_id IS NOT NULL AND status IN ('pending', 'processing')
+      )
     ORDER BY created_at ASC
   `);
 
