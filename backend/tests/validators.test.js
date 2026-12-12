@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validatePublishPayload } from '../src/utils/validators.js';
+import { validateFacebookPagePayload, validatePublishPayload } from '../src/utils/validators.js';
 import { redactObject, redactText } from '../src/utils/redactor.js';
 
 test('validatePublishPayload rejects empty, malformed, disallowed-scheme, and credentialed URLs', () => {
@@ -27,6 +27,19 @@ test('validatePublishPayload accepts valid http/https URLs, optional captions, a
   assert.equal(tooLong.valid, false);
 });
 
+test('validateFacebookPagePayload supports text-only, imageUrl, or file upload and rejects empty or conflicting inputs', () => {
+  assert.equal(validateFacebookPagePayload({ caption: 'Hello FB' }).valid, true);
+  assert.equal(validateFacebookPagePayload({ imageUrl: 'https://example.com/fb.jpg' }).valid, true);
+  assert.equal(validateFacebookPagePayload({ caption: '', imageUrl: '' }).valid, false);
+  assert.equal(
+    validateFacebookPagePayload({
+      imageUrl: 'https://example.com/fb.jpg',
+      imageFile: { buffer: Buffer.from('x'), mimetype: 'image/jpeg' },
+    }).valid,
+    false
+  );
+});
+
 test('redactText and redactObject scrub query secrets, Bearer tokens, sensitive keys, and explicit secrets', () => {
   const secret = 'EAAB_SUPER_SECRET_TOKEN_987';
   const text = redactText(
@@ -40,11 +53,13 @@ test('redactText and redactObject scrub query secrets, Bearer tokens, sensitive 
   const obj = redactObject(
     {
       access_token: 'tok1',
+      ciphertext: 'secret_cipher',
       nested: { Authorization: 'Bearer tok2', safe: 'ok', message: `leak ${secret}` },
     },
     [secret]
   );
   assert.equal(obj.access_token, '[REDACTED]');
+  assert.equal(obj.ciphertext, '[REDACTED]');
   assert.equal(obj.nested.Authorization, '[REDACTED]');
   assert.equal(obj.nested.safe, 'ok');
   assert.equal(obj.nested.message.includes(secret), false);

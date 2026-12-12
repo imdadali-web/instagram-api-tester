@@ -4,13 +4,21 @@ import { redactText } from '../utils/redactor.js';
  * Operational application error carrying normalized HTTP status, code, and optional stage/logs.
  */
 export class AppError extends Error {
-  constructor({ statusCode = 500, code = 'INTERNAL_ERROR', message, failedStage = null, logs = null }) {
+  constructor({
+    statusCode = 500,
+    code = 'INTERNAL_ERROR',
+    message,
+    failedStage = null,
+    logs = null,
+    historyRecord = null,
+  }) {
     super(message);
     this.name = 'AppError';
     this.statusCode = statusCode;
     this.code = code;
     this.failedStage = failedStage;
     this.logs = logs;
+    this.historyRecord = historyRecord;
   }
 }
 
@@ -32,6 +40,7 @@ export function createErrorMiddleware({ getSecrets = () => [] } = {}) {
         message,
         httpStatus: statusCode,
         ...(err?.failedStage ? { failedStage: err.failedStage } : {}),
+        ...(err?.historyRecord ? { historyRecord: err.historyRecord } : {}),
       },
     };
 

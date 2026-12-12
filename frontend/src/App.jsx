@@ -1,145 +1,96 @@
 import { useCallback, useEffect, useState } from 'react';
-import AccountStatusCard from './components/AccountStatusCard.jsx';
-import ApiLogsPanel from './components/ApiLogsPanel.jsx';
-import PostComposerCard from './components/PostComposerCard.jsx';
-import PublishResultBanner from './components/PublishResultBanner.jsx';
-import {
-  clearLogs as clearServerLogs,
-  getAccount,
-  getLogs,
-  publishPost,
-} from './services/apiClient.js';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { getSession, logout } from './services/apiClient.js';
+import DashboardLayout from './components/layout/DashboardLayout.jsx';
+import { LoadingState } from './components/layout/StateFeedback.jsx';
+import LoginPage from './pages/LoginPage.jsx';
+import OverviewPage from './pages/OverviewPage.jsx';
+import ConnectedAccountsPage from './pages/ConnectedAccountsPage.jsx';
+import CreatePostPage from './pages/CreatePostPage.jsx';
+import PublishingHistoryPage from './pages/PublishingHistoryPage.jsx';
 
 export default function App() {
-  const [accountSummary, setAccountSummary] = useState(null);
-  const [isLoadingAccount, setIsLoadingAccount] = useState(true);
-  const [accountLoadError, setAccountLoadError] = useState(null);
+  const [session, setSession] = useState(null);
+  const [isCheckingSession, setIsCheckingSession] = useState(true);
 
-  const [imageUrl, setImageUrl] = useState('');
-  const [caption, setCaption] = useState('');
-  const [isPublishing, setIsPublishing] = useState(false);
-  const [publishResult, setPublishResult] = useState(null);
-  const [publishError, setPublishError] = useState(null);
-
-  const [logs, setLogs] = useState([]);
-  const [isClearingLogs, setIsClearingLogs] = useState(false);
-
-  const loadDashboardState = useCallback(async () => {
-    setIsLoadingAccount(true);
-    setAccountLoadError(null);
+  const refreshSession = useCallback(async () => {
+    setIsCheckingSession(true);
     try {
-      const [accountRes, logsRes] = await Promise.all([getAccount(), getLogs()]);
-      setAccountSummary(accountRes.data);
-      setLogs(logsRes.data?.logs || []);
-    } catch (err) {
-      setAccountLoadError(err.message || 'Unable to load backend account status.');
+      const res = await getSession();
+      setSession(res.data);
+    } catch {
+      setSession({
+        authenticated: false,
+        username: null,
+        mode: null,
+        metaOauthEnabled: false,
+      });
     } finally {
-      setIsLoadingAccount(false);
+      setIsCheckingSession(false);
     }
   }, []);
 
   useEffect(() => {
-    loadDashboardState();
-  }, [loadDashboardState]);
+    refreshSession();
+  }, [refreshSession]);
 
-  async function handlePublish() {
-    setIsPublishing(true);
-    setPublishResult(null);
-    setPublishError(null);
-
+  async function handleLogout() {
     try {
-      const response = await publishPost({ imageUrl, caption });
-      setPublishResult(response.data);
-      if (Array.isArray(response.logs) && response.logs.length > 0) {
-        setLogs((prev) => [...prev, ...response.logs]);
-      }
-    } catch (err) {
-      setPublishError(err);
-      if (Array.isArray(err.logs) && err.logs.length > 0) {
-        setLogs((prev) => [...prev, ...err.logs]);
-      }
+      await logout();
     } finally {
-      setIsPublishing(false);
+      setSession((prev) => ({
+        authenticated: false,
+        username: null,
+        mode: prev?.mode || null,
+        metaOauthEnabled: prev?.metaOauthEnabled ?? false,
+      }));
     }
   }
 
-  async function handleClearLogs() {
-    setIsClearingLogs(true);
-    try {
-      await clearServerLogs();
-      setLogs([]);
-    } catch {
-      // Keep UI responsive even if backend restarted
-      setLogs([]);
-    } finally {
-      setIsClearingLogs(false);
-    }
+  if (isCheckingSession) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
+        <div className="w-full max-w-sm">
+          <LoadingState message="Checking workspace session..." />
+        </div>
+      </div>
+    );
   }
 
-  const isMockMode = accountSummary?.mode === 'mock';
-  const isReadyToPublish = Boolean(accountSummary?.ready) && !accountLoadError;
-  const composerDisabledReason = accountLoadError
-    ? accountLoadError
-    : accountSummary && !accountSummary.ready
-    ? 'Live publishing is paused until valid Instagram account details are available.'
-    : null;
+  if (!session?.authenticated) {
+    return (
+      <Routes>
+        <Route
+          path="/login"
+          element={
+            <LoginPage
+              serverMode={session?.mode}
+              onLoginSuccess={(data) => setSession(data)}
+            />
+          }
+        />
+        <Route path="*" element={<Navigate to="/login" replace />} />
+      </Routes>
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
-          <div>
-            <h1 className="text-xl font-semibold tracking-tight text-slate-900">
-              Instagram API Tester
-            </h1>
-            <p className="text-xs text-slate-500">V1 Single-Image Content Publishing Demo</p>
-          </div>
-          {accountSummary?.mode && (
-            <span
-              className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                isMockMode
-                  ? 'bg-amber-100 text-amber-900'
-                  : 'bg-emerald-100 text-emerald-900'
-              }`}
-            >
-              {isMockMode ? 'MOCK MODE' : 'LIVE MODE'}
-            </span>
-          )}
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6">
-        {isMockMode && (
-          <div
-            role="status"
-            className="rounded-2xl border border-amber-300 bg-amber-50 px-5 py-3.5 text-sm text-amber-950"
-          >
-            <strong>Mock Mode Active:</strong> Posts submitted here are simulated on the backend and
-            will <strong>not</strong> be published to Instagram.
-          </div>
-        )}
-
-        <AccountStatusCard
-          accountSummary={accountSummary}
-          isLoading={isLoadingAccount}
-          onRefresh={loadDashboardState}
+    <DashboardLayout session={session} onLogout={handleLogout}>
+      <Routes>
+        <Route path="/" element={<OverviewPage />} />
+        <Route
+          path="/accounts"
+          element={
+            <ConnectedAccountsPage
+              serverMode={session.mode}
+              metaOauthEnabled={Boolean(session.metaOauthEnabled)}
+            />
+          }
         />
-
-        <PostComposerCard
-          imageUrl={imageUrl}
-          onImageUrlChange={setImageUrl}
-          caption={caption}
-          onCaptionChange={setCaption}
-          onSubmit={handlePublish}
-          isPublishing={isPublishing}
-          disabled={!isReadyToPublish}
-          disabledReason={composerDisabledReason}
-        />
-
-        <PublishResultBanner result={publishResult} error={publishError} />
-
-        <ApiLogsPanel logs={logs} onClear={handleClearLogs} isClearing={isClearingLogs} />
-      </main>
-    </div>
+        <Route path="/create" element={<CreatePostPage />} />
+        <Route path="/history" element={<PublishingHistoryPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </DashboardLayout>
   );
 }

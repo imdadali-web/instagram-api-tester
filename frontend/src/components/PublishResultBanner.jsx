@@ -42,7 +42,7 @@ export default function PublishResultBanner({ result, error }) {
           {isMock
             ? 'Simulated Publish Completed (Mock Mode)'
             : isSuccess
-            ? 'Image Published to Instagram'
+            ? 'Post Published Successfully'
             : 'Publishing Completed'}
         </h3>
         <span
@@ -50,20 +50,20 @@ export default function PublishResultBanner({ result, error }) {
             isMock ? 'bg-amber-200 text-amber-900' : 'bg-emerald-200 text-emerald-900'
           }`}
         >
-          {isMock ? 'MOCK — NOT POSTED TO INSTAGRAM' : 'LIVE'}
+          {isMock ? 'MOCK — NOT POSTED LIVE' : 'LIVE'}
         </span>
       </div>
 
       {isMock && (
         <p className="mt-1.5 text-sm text-amber-900">
-          Mock Mode is active. No real Instagram post was created.
+          Mock Mode is active. No real post was created on Instagram or Facebook.
         </p>
       )}
 
       <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
         {result.publishedMediaId && (
           <div className="rounded-xl bg-white/70 px-3.5 py-2">
-            <dt className="text-xs font-medium text-slate-500">Published Media ID</dt>
+            <dt className="text-xs font-medium text-slate-500">Published Media / Post ID</dt>
             <dd className="mt-0.5 font-mono text-xs font-semibold text-slate-900 break-all">
               {result.publishedMediaId}
             </dd>

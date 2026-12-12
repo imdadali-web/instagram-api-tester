@@ -12,6 +12,7 @@ export function createHealthRouter({ config }) {
       data: {
         status: 'ok',
         mode: config.publishMode,
+        metaOauthEnabled: Boolean(config.metaOauthEnabled),
         timestamp: new Date().toISOString(),
       },
     });
