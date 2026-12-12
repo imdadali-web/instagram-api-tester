@@ -1,8 +1,8 @@
 import { redactText } from './redactor.js';
 
 /**
- * Performs an HTTP JSON request with an explicit AbortController timeout.
- * Never returns raw authorization headers or sensitive URL query strings in errors.
+ * Performs an HTTP request supporting JSON, URLSearchParams, or FormData multipart payloads
+ * with explicit AbortController timeout and zero credential leakage in errors.
  */
 export async function requestJson(
   url,
@@ -11,10 +11,16 @@ export async function requestJson(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
+  const requestHeaders = { ...headers };
+  if (typeof FormData !== 'undefined' && body instanceof FormData) {
+    delete requestHeaders['Content-Type'];
+    delete requestHeaders['content-type'];
+  }
+
   try {
     const response = await fetchImpl(url, {
       method,
-      headers,
+      headers: requestHeaders,
       body,
       signal: controller.signal,
     });
@@ -39,6 +45,8 @@ export async function requestJson(
       status: response.status,
       data: parsed,
       errorMessage: upstreamErrorMessage ? redactText(String(upstreamErrorMessage), secrets) : null,
+      errorCode: parsed?.error?.code || null,
+      errorSubcode: parsed?.error?.error_subcode || null,
       isTimeout: false,
     };
   } catch (err) {
@@ -52,6 +60,8 @@ export async function requestJson(
       status: isTimeout ? 504 : 502,
       data: null,
       errorMessage: message,
+      errorCode: null,
+      errorSubcode: null,
       isTimeout,
     };
   } finally {

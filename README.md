@@ -1,51 +1,47 @@
-# Instagram API Tester
+# Multi-Platform Social Media Management (Social Studio)
 
-A V1 demo web application to preview and publish a single-image post with a caption to an Instagram Professional account using server-managed Meta Instagram Graph API credentials, with explicit **Mock Mode** support and transient sanitized API operation logs.
+A multi-platform social media management dashboard upgraded incrementally from the V1 Instagram Single Image Publishing Demo. Supports connecting multiple **Instagram Professional** (Business/Creator) accounts and **Facebook Pages** via official Meta OAuth, encrypted token storage at rest, platform-specific post composition, persistent read-only publishing history, and **Mock Mode** for safe offline testing.
 
-## V1 Scope & Features
+## Core Capabilities
 
-- **Account Context Display**: Shows active mode (`Mock` or `Live`), target Instagram Account ID, username, and readiness errors.
-- **Image Post Composer & Preview**: Accepts a publicly accessible `http://` / `https://` image URL and optional caption (up to 2,200 characters) with live browser preview.
-- **Two-Stage Live Publishing**: Executes `POST /{ig_user_id}/media` followed by `POST /{ig_user_id}/media_publish` strictly on the Express backend.
-- **Explicit Mock Mode**: Simulates validation and publishing safely on the backend with prominent mock indicators so simulated results are never confused with live posts.
-- **Sanitized Operation Logs**: Displays transient, in-session operation stages, HTTP statuses, and redacted messages.
-- **Excluded in V1**: Database persistence, OAuth login UI, multi-account management, scheduling, analytics, Reels, video posts, and carousels.
+- **Provider-Based Backend**: Isolated `instagram` (two-stage `media` → `media_publish`) and `facebook_page` (`text`, `imageUrl`, multipart upload) providers under `backend/src/providers/`, extensible to future platforms.
+- **Direct Media File Upload & Provider Storage**: Drag-and-drop and file-picker JPEG/JPG/PNG uploads with binary magic-byte validation, authenticated private previews, temporary-upload cleanup, optional secondary external Image URL toggle, local storage for dev/Mock Mode, and S3/Cloudinary HTTPS providers for production Live Instagram publishing.
+- **Single-Admin Workspace Auth**: Protected by `HttpOnly` signed session cookies, `scrypt` password verification, and CSRF protections.
+- **Meta OAuth & Encrypted Storage**: Anti-CSRF `OAuthState` validation, AES-256-GCM encrypted tokens in SQLite (`better-sqlite3`), soft-disconnect credential deletion, and proactive expiry checks.
+- **SaaS Dashboard UI**: Responsive sidebar navigation across **Overview**, **Connected Accounts**, **Create Post**, and **Publishing History** (read-only details + sanitized operation logs).
+- **Preserved Mock Mode & V1 Tests**: Full multi-account and multi-platform simulation when `PUBLISH_MODE=mock`.
 
-## Technology Stack
+## Out of Scope
 
-- **Frontend**: React.js, Vite, Tailwind CSS
-- **Backend**: Node.js, Express.js
-- **External API**: Meta Instagram Graph API (`https://graph.facebook.com/v27.0`)
-- **Storage**: None (transient in-memory session logs only)
-
-## Project Structure
-
-- `frontend/` – React + Vite + Tailwind CSS application
-- `backend/` – Express server, validation, redaction, and Instagram service
-- `docs/` – Project SRS ([`docs/instagram-api-tester/SRS.md`](docs/instagram-api-tester/SRS.md))
-- `specs/` – Spec Kit specifications, plans, contracts, and task checklists
+- Automated scheduling, analytics/engagement reporting, AI caption generation, paid ads, personal Instagram publishing, and editing/deleting published posts.
 
 ## Local Setup & Running
 
 ### 1. Backend (`backend/`)
 
-1. Copy `backend/.env.example` to `backend/.env` (never commit `.env`).
-2. Configure `PUBLISH_MODE`:
-   - `PUBLISH_MODE=mock` (default, safe local simulation—no Meta credentials required)
-   - `PUBLISH_MODE=live` (requires `META_API_BASE_URL`, `IG_USER_ID`, and `META_ACCESS_TOKEN` in `backend/.env`)
-3. Install dependencies (if not already installed) and start:
+1. Generate development secrets:
    - `cd backend`
-   - `npm run dev` (development with auto-reload) or `npm start`
+   - `npm run setup:keys`
+2. Copy `backend/.env.example` to `backend/.env` (never commit `.env`) and paste the generated `SESSION_SECRET`, `TOKEN_ENCRYPTION_KEY`, and `ADMIN_PASSWORD_HASH`.
+3. Choose media storage provider:
+   - **Local Dev / Mock Mode (default)**: `MEDIA_STORAGE_PROVIDER=local` stores uploads privately in `MEDIA_LOCAL_DIR` (`./uploads/media`) and works with Mock Mode and Facebook Page binary uploads.
+   - **Production Live Instagram Publishing**: Configure `MEDIA_STORAGE_PROVIDER=s3` (`S3_*`) or `MEDIA_STORAGE_PROVIDER=cloudinary` (`CLOUDINARY_*`) so uploaded images receive publicly reachable `https://` URLs required by Meta's Instagram API.
+4. Choose OAuth & publishing modes:
+   - **Mock Mode (default)**: `PUBLISH_MODE=mock` — blocks real Meta publishing and simulates posts locally. Set `META_OAUTH_ENABLED=true` if you want to connect real Meta accounts via OAuth while still keeping publishing in safe Mock Mode.
+   - **Live Publishing Mode**: `PUBLISH_MODE=live` and `META_OAUTH_ENABLED=true` — configure `META_API_BASE_URL`, `META_APP_ID`, `META_APP_SECRET`, `META_REDIRECT_URI`, `META_OAUTH_AUTHORIZE_URL`, `META_TOKEN_EXCHANGE_URL`, and `META_OAUTH_SCOPES`. *(External client accounts require Meta App Review & Advanced Access.)*
+4. Run backend:
+   - `npm run dev` (or `npm start`) — listens on port `5000`
    - Run automated tests: `npm test`
 
 ### 2. Frontend (`frontend/`)
 
-1. Install dependencies (if not already installed) and start:
+1. Start dev server:
    - `cd frontend`
-   - `npm run dev` (runs at `http://localhost:5173` and proxies `/api/*` to `http://localhost:5000`)
-   - Production build: `npm run build`
+   - `npm run dev` — opens at `http://localhost:5173` (proxies `/api/*` to `http://localhost:5000`)
+   - Run validator tests & build: `node --test tests/*.test.js && npm run build`
 
 ## Documentation
 
-- SRS: [`docs/instagram-api-tester/SRS.md`](docs/instagram-api-tester/SRS.md)
-- Feature Spec & Plan: [`specs/001-instagram-image-publishing/spec.md`](specs/001-instagram-image-publishing/spec.md), [`specs/001-instagram-image-publishing/quickstart.md`](specs/001-instagram-image-publishing/quickstart.md)
+- Architecture, OAuth, DB Schema & App Review Guide: [`docs/multi-platform-architecture.md`](docs/multi-platform-architecture.md)
+- V1 SRS (Preserved): [`docs/instagram-api-tester/SRS.md`](docs/instagram-api-tester/SRS.md)
+- Feature Spec, Plan & Quickstart: [`specs/002-multi-platform-social-management/spec.md`](specs/002-multi-platform-social-management/spec.md), [`specs/002-multi-platform-social-management/quickstart.md`](specs/002-multi-platform-social-management/quickstart.md)

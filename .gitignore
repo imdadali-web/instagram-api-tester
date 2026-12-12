@@ -12,6 +12,15 @@ node_modules/
 *.p12
 *.crt
 
+# Database & temporary upload files (never commit local DB or media)
+backend/data/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite*
+uploads/
+backend/uploads/
+
 # Build & distribution outputs
 dist/
 build/
